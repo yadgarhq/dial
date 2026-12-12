@@ -38,7 +38,7 @@ description = "How a service reaches another service: client-side gRPC balancing
 # `cargo test --no-default-features` entirely — its predicate reads
 # `cargo metadata` — and adding one would newly activate that step. That is cost
 # spent to buy the ability to remove a signal.
-metrics = "0.24"
+metrics = "0.25"
 tonic = { version = "0.14", default-features = false, features = [
   "codegen",
   "transport",
