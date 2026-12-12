@@ -97,7 +97,7 @@ tokio-stream = { version = "0.1", features = ["net"] }
 # a `metrics-util` built on another major links a SECOND facade, and then the
 # snapshot comes back EMPTY while every assertion still compiles and passes.
 # Which is why every case below asserts the snapshot's LENGTH before reading it.
-metrics-util = { version = "0.20", features = ["debugging"] }
+metrics-util = { version = "0.21", features = ["debugging"] }
 
 [lints.rust]
 unsafe_code = "forbid"
