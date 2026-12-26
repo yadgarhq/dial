@@ -71,7 +71,8 @@ rustls-pki-types = { version = "1", features = ["std"] }
 # `default-features = false` with `std` alone: NO crypto provider is pulled in
 # here. tonic already chooses `ring` through `tls-ring`, and a second provider in
 # the tree is how a build acquires an ambiguous default.
-rustls = { version = "0.23", default-features = false, features = ["std"] }
+# Held below 0.23.48, which deprecates ring::default_provider (ADR-0846, yaadgaar 1193).
+rustls = { version = ">=0.23.46, <0.23.48", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 # `test-util` is a TEST-ONLY feature: the `refresh` loop sleeps `RERESOLVE`
