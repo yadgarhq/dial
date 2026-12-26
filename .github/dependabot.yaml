@@ -29,6 +29,12 @@ updates:
     # costs nothing and skips the releases that get yanked.
     cooldown:
       default-days: 7
+    # rustls 0.23.48 deprecates ring::default_provider and clippy denies the
+    # warning. Held until a provider migration is planned (yaadgaar 1193,
+    # ADR-0846). A rustls security advisory needs a manual unpin.
+    ignore:
+      - dependency-name: rustls
+        versions: [">=0.23.48"]
     groups:
       # Patch and minor together; a major is worth its own PR and its own read.
       minor-and-patch:
