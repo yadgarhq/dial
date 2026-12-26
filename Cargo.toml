@@ -38,7 +38,7 @@ description = "How a service reaches another service: client-side gRPC balancing
 # `cargo test --no-default-features` entirely — its predicate reads
 # `cargo metadata` — and adding one would newly activate that step. That is cost
 # spent to buy the ability to remove a signal.
-metrics = "0.24"
+metrics = "0.25"
 tonic = { version = "0.14", default-features = false, features = [
   "codegen",
   "transport",
@@ -93,11 +93,11 @@ tokio-stream = { version = "0.1", features = ["net"] }
 # metric NAME a dashboard queries, the LABEL an alert groups by, and the value
 # the gauge receives are what this crate claims.
 #
-# MUST resolve against `metrics 0.24`, and this is not a version-hygiene note —
+# MUST resolve against `metrics 0.25`, and this is not a version-hygiene note —
 # a `metrics-util` built on another major links a SECOND facade, and then the
 # snapshot comes back EMPTY while every assertion still compiles and passes.
 # Which is why every case below asserts the snapshot's LENGTH before reading it.
-metrics-util = { version = "0.20", features = ["debugging"] }
+metrics-util = { version = "0.21", features = ["debugging"] }
 
 [lints.rust]
 unsafe_code = "forbid"
