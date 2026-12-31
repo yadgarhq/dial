@@ -12,6 +12,7 @@ use std::net::SocketAddr;
 
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::mpsc::Sender;
+use tokio::time::{Duration, Instant};
 use tonic::transport::channel::Change;
 use tonic::transport::{ClientTlsConfig, Endpoint};
 
@@ -93,6 +94,9 @@ async fn re_resolve<R, F>(
         request_timeout,
     } = target;
 
+    // The run of deferred ticks in progress, if any. See [`Deferral`].
+    let mut deferral: Option<Deferral> = None;
+
     loop {
         tokio::time::sleep(RERESOLVE).await;
 
@@ -139,6 +143,8 @@ async fn re_resolve<R, F>(
         }
 
         if resolved == current {
+            // Nothing is pending any more, so a run of deferrals is over.
+            deferral = None;
             continue;
         }
 
@@ -159,8 +165,12 @@ async fn re_resolve<R, F>(
             // NOTHING WAS QUEUED AND `current` IS UNCHANGED, so the next tick
             // diffs from the same place against a fresher answer. Not a
             // `return` and not a wait: see `give`.
-            Given::Deferred => continue,
+            Given::Deferred { needed, room } => {
+                Deferral::defer(&mut deferral, &host, needed, room);
+                continue;
+            }
             Given::All { withdrew_seed } => {
+                Deferral::deliver(&mut deferral, &host);
                 if withdrew_seed {
                     seeded = false;
                     tracing::info!(
@@ -187,9 +197,80 @@ enum Given {
     /// Every change was queued, and `current` now says so.
     All { withdrew_seed: bool },
     /// The channel had no room for the whole diff, so NONE of it was queued.
-    Deferred,
+    Deferred { needed: usize, room: usize },
     /// The receiver is gone: the channel was dropped.
     Dropped,
+}
+
+/// How long a run of deferred ticks stays quiet before it WARNs again.
+const REWARN: Duration = Duration::from_secs(600); // ADR-0569-EXCEPTION(CC): one reminder per ten minutes keeps a stuck idle upstream visible without 12 lines a minute; not an operator's choice.
+
+/// A run of consecutive deferred ticks, kept so that an idle upstream whose
+/// balancer nobody drains logs ONE WARN rather than one per `RERESOLVE`.
+///
+/// **YADGAR TASK 317: THE WARN USED TO FIRE ON EVERY DEFERRED TICK**, twelve a
+/// minute per upstream for as long as no request arrived, which trains an
+/// operator to ignore WARN. Now the first deferral WARNs, later ticks log at
+/// debug with the running count, a run that outlasts [`REWARN`] WARNs again,
+/// and the first full delivery after the run says so at INFO.
+struct Deferral {
+    since: Instant,
+    warned: Instant,
+    ticks: u32,
+}
+
+impl Deferral {
+    fn defer(slot: &mut Option<Self>, host: &str, needed: usize, room: usize) {
+        let now = Instant::now();
+        let Some(run) = slot else {
+            tracing::warn!(
+                host,
+                needed,
+                room,
+                "the balancer has not consumed its endpoint changes (no request since they were \
+                 queued); this tick's are held back whole and offered again on the next"
+            );
+            *slot = Some(Self {
+                since: now,
+                warned: now,
+                ticks: 1,
+            });
+            return;
+        };
+        run.ticks += 1;
+        let ticks = run.ticks;
+        if now.duration_since(run.warned) >= REWARN {
+            run.warned = now;
+            tracing::warn!(
+                host,
+                needed,
+                room,
+                ticks,
+                "the balancer still has not consumed its endpoint changes; ticks are still held back"
+            );
+        } else {
+            tracing::debug!(
+                host,
+                needed,
+                room,
+                ticks,
+                "endpoint changes still held back"
+            );
+        }
+    }
+
+    fn deliver(slot: &mut Option<Self>, host: &str) {
+        if let Some(run) = slot.take() {
+            let ticks = run.ticks;
+            let secs = run.since.elapsed().as_secs();
+            tracing::info!(
+                host,
+                ticks,
+                secs,
+                "endpoint changes delivered after {ticks} deferred ticks ({secs}s)"
+            );
+        }
+    }
 }
 
 /// Queue one tick's [`diff`] for the balancer — ALL OF IT OR NONE OF IT, and
@@ -256,14 +337,11 @@ fn give(
         Ok(permits) => permits,
         Err(TrySendError::Closed(())) => return Given::Dropped,
         Err(TrySendError::Full(())) => {
-            tracing::warn!(
-                host,
+            // LOGGED BY THE CALLER, once per run of deferrals: see [`Deferral`].
+            return Given::Deferred {
                 needed,
-                room = tx.capacity(),
-                "the balancer has not consumed its endpoint changes (no request since they were \
-                 queued); this tick's are held back whole and offered again on the next"
-            );
-            return Given::Deferred;
+                room: tx.capacity(),
+            };
         }
     };
 

@@ -418,4 +418,6 @@ pub const fn default_request_timeout() -> Duration {
 }
 
 #[cfg(test)]
+mod deferral_tests;
+#[cfg(test)]
 mod tests;
