@@ -49,6 +49,9 @@ unused-allowed-license = "allow"
 
 [bans]
 multiple-versions = "warn"
+# Two semver-incompatible `metrics` crates keep two global recorders, so one side
+# records into none (yaadgaar #1221, #1227).
+deny = [{ crate = "metrics", deny-multiple-versions = true }]
 
 [advisories]
 yanked = "deny"
