@@ -38,6 +38,7 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: yadgarhq/actions/.github/workflows/ci-pr.yaml@main
     permissions:
+      actions: read
       contents: read
       checks: read
 
@@ -58,6 +59,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: yadgarhq/actions/.github/workflows/ci-pr.yaml@main
     permissions:
+      actions: read
       contents: read
       checks: read
     secrets:
