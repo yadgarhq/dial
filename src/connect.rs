@@ -36,6 +36,15 @@ use crate::{
 /// channel serves the last set that fit rather than a half-applied one. A diff
 /// larger than the whole capacity is never queued — `try_reserve_many`
 /// refuses it outright — which needs over 512 replicas to change at once.
+///
+/// Residual, accepted (yaadgaar 317 part B, option b1): past the capacity the
+/// queue holds an OLD prefix of the upstream's history, each tick being held
+/// back whole. The first request after that applies the prefix, which can
+/// re-insert peers that are gone, so requests may reach a dead peer until the
+/// next re-resolve tick delivers the current diff. The window is one
+/// `RERESOLVE` tick (5 s) after the first request. It needs over 512 rollouts
+/// of an upstream nobody called, so it is not coded away: a coalescing source
+/// would replace `Channel::balance_channel` with a hand-built balancer.
 const BALANCE_BUFFER: usize = 1024; // ADR-0569-EXCEPTION(CC): sized to the changes an UNCALLED channel accumulates (2n per rolling update), not one tick's burst.
 
 /// The capacity of the balancer's discovery channel for a dial that found
