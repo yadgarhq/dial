@@ -216,11 +216,13 @@ namespace runs a Prometheus server and no log shipper, so it reaches
 `kubectl logs` and nowhere else.
 
 **Nothing alerts on it yet, and calling this an alert would repeat the mistake
-it corrects.** There is no `PrometheusRule` in the estate, no Prometheus
-Operator to reconcile one, and `alertmanager` is explicitly disabled in
-`deploy/infra/prometheus.yaml`. The rule this gauge is shaped for is
+it corrects.** When this was written (2026-09-04) there was no `PrometheusRule`
+in the estate, no Prometheus Operator to reconcile one, and `alertmanager` was
+explicitly disabled in the retired `yadgarhq/deploy`'s `infra/prometheus.yaml`;
+`yadgarhq/argocd`'s `applications/prometheus.yaml` runs the server only, with no
+Alertmanager. The rule this gauge is shaped for is
 `max_over_time(yadgar_dial_upstream_never_resolved[5m]) > 0`, `for: 2m`, grouped
-by `upstream`. Landing it is a change to `deploy`, not to this crate.
+by `upstream`. Landing it is a change to `yadgarhq/argocd`, not to this crate.
 
 The crate emits through the `metrics` facade and installs no exporter; the
 binary decides the backend.

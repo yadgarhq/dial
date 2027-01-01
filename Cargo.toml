@@ -24,8 +24,8 @@ description = "How a service reaches another service: client-side gRPC balancing
 # and NOTHING in Kubernetes says anything is wrong. The ERROR line `still_absent`
 # emits was offered as the replacement and is not one: the `observability`
 # namespace runs a Prometheus server and NO log shipper — verified 2026-09-04,
-# `deploy/infra/` contains no promtail, loki, fluent-bit or vector — so that line
-# reaches `kubectl logs` and nowhere else, which is to say it reaches an operator
+# the retired `yadgarhq/deploy`'s `infra/` contained no promtail, loki,
+# fluent-bit or vector — so that line reaches `kubectl logs` and nowhere else, which is to say it reaches an operator
 # who already suspects the problem.
 #
 # THE FACADE ONLY, for the reason `yadgar-telemetry` and `yadgar-lifecycle` both

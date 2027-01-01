@@ -94,15 +94,16 @@
 //!
 //! **A METRIC IS A CAPABILITY AND NOT YET A SIGNAL, and pretending otherwise
 //! would repeat the mistake this paragraph is correcting.** Nothing alerts on
-//! it today. Verified 2026-09-04 in `yadgarhq/deploy`: no `PrometheusRule`
-//! exists anywhere, no Prometheus Operator is installed — no
+//! it today. Verified 2026-09-04 in the now-retired `yadgarhq/deploy`: no
+//! `PrometheusRule` exists anywhere, no Prometheus Operator is installed — no
 //! `monitoring.coreos.com` CRD, no `ServiceMonitor` — so that resource is not
-//! even reconcilable, and `infra/prometheus.yaml` sets `alertmanager.enabled:
-//! false`, so there is nothing to route a firing rule to. The rule this gauge
+//! even reconcilable, and `infra/prometheus.yaml` there set
+//! `alertmanager.enabled: false` (`yadgarhq/argocd`'s
+//! `applications/prometheus.yaml` now runs the server only), so there is nothing to route a firing rule to. The rule this gauge
 //! is SHAPED for is `max_over_time(yadgar_dial_upstream_never_resolved[5m]) >
 //! 0`, `for: 2m`, grouped by `upstream`. Landing it means a rules file on the
-//! Prometheus chart and an Alertmanager to receive it, both in `deploy`, and
-//! both a separate change from this one.
+//! Prometheus chart and an Alertmanager to receive it, both in
+//! `yadgarhq/argocd`, and both a separate change from this one.
 //!
 //! # TLS
 //!
